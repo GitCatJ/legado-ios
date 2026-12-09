@@ -2542,16 +2542,24 @@ struct ReaderView: View {
                 isEInk: isEInkChrome,
                 isExpanded: $expandsHeaderFooter
             ) {
-                stylePickerRow("页眉显示", selection: $headerMode) {
-                    Text("状态栏显示时隐藏").tag(0)
-                    Text("显示").tag(1)
-                    Text("隐藏").tag(2)
-                }
+                stylePickerRow(
+                    "页眉显示",
+                    selection: $headerMode,
+                    options: [
+                        .init(value: 0, title: "状态栏显示时隐藏"),
+                        .init(value: 1, title: "显示"),
+                        .init(value: 2, title: "隐藏")
+                    ]
+                )
                 ReaderStyleDivider(isEInk: isEInkChrome)
-                stylePickerRow("页脚显示", selection: $footerMode) {
-                    Text("显示").tag(0)
-                    Text("隐藏").tag(1)
-                }
+                stylePickerRow(
+                    "页脚显示",
+                    selection: $footerMode,
+                    options: [
+                        .init(value: 0, title: "显示"),
+                        .init(value: 1, title: "隐藏")
+                    ]
+                )
                 ReaderStyleDivider(isEInk: isEInkChrome)
                 tipPickerRow("页眉左", selection: $tipHeaderLeft)
                 ReaderStyleDivider(isEInk: isEInkChrome)
@@ -2643,31 +2651,39 @@ struct ReaderView: View {
         .padding(.vertical, 8)
     }
 
-    private func stylePickerRow<SelectionValue: Hashable, Content: View>(
+    private func stylePickerRow<SelectionValue: Hashable>(
         _ title: String,
         selection: Binding<SelectionValue>,
-        @ViewBuilder content: () -> Content
+        options: [SettingsSelectionOption<SelectionValue>]
     ) -> some View {
-        HStack(spacing: 10) {
-            Text(title)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary)
-            Spacer(minLength: 8)
-            Picker(title, selection: selection, content: content)
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .tint(ReadingTheme.accent)
+        NavigationLink {
+            SettingsSelectionListView(title: title, selection: selection, options: options)
+        } label: {
+            HStack(spacing: 10) {
+                Text(title)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text(options.first(where: { $0.value == selection.wrappedValue })?.title ?? "")
+                    .font(.system(size: 14))
+                    .foregroundStyle(ReadingTheme.accent)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .buttonStyle(.plain)
     }
 
     private func tipPickerRow(_ title: String, selection: Binding<Int>) -> some View {
-        stylePickerRow(title, selection: selection) {
-            ForEach(Self.readerTipChoices, id: \.0) { value, name in
-                Text(name).tag(value)
-            }
-        }
+        stylePickerRow(
+            title,
+            selection: selection,
+            options: Self.readerTipChoices.map { .init(value: $0.0, title: $0.1) }
+        )
     }
 
     private func presentFontPicker() {
@@ -2765,13 +2781,23 @@ struct ReaderView: View {
                                         .foregroundStyle(ReadingTheme.accent)
                                         .frame(maxWidth: .infinity, minHeight: 32)
                                 } else {
-                                    Picker("动作", selection: clickActionBinding(at: index)) {
-                                        ForEach(Self.tapActionChoices, id: \.0) { action in
-                                            Text(action.1).tag(action.0)
-                                        }
+                                    let binding = clickActionBinding(at: index)
+                                    let options = Self.tapActionChoices.map { SettingsSelectionOption(value: $0.0, title: $0.1) }
+                                    NavigationLink {
+                                        SettingsSelectionListView(
+                                            title: ["左上", "上中", "右上", "左中", "中央", "右中", "左下", "下中", "右下"][index] + "动作",
+                                            selection: binding,
+                                            options: options
+                                        )
+                                    } label: {
+                                        Text(options.first(where: { $0.value == binding.wrappedValue })?.title ?? "无动作")
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(ReadingTheme.accent)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.center)
+                                            .frame(maxWidth: .infinity, minHeight: 32)
                                     }
-                                    .labelsHidden()
-                                    .frame(maxWidth: .infinity)
+                                    .buttonStyle(.plain)
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2885,14 +2911,18 @@ struct ReaderView: View {
                     Toggle("阅读配色与应用联动", isOn: palette.$linked)
                 }
                 Section("屏幕") {
-                    Picker("屏幕方向", selection: $screenOrientation) {
-                        Text("跟随系统").tag("0")
-                        Text("竖向").tag("1")
-                        Text("横向").tag("2")
-                        Text("跟随传感器").tag("3")
-                        Text("反向竖屏").tag("4")
-                        Text("反向横屏").tag("5")
-                    }
+                    SettingsSelectionPicker(
+                        title: "屏幕方向",
+                        selection: $screenOrientation,
+                        options: [
+                            .init(value: "0", title: "跟随系统"),
+                            .init(value: "1", title: "竖向"),
+                            .init(value: "2", title: "横向"),
+                            .init(value: "3", title: "跟随传感器"),
+                            .init(value: "4", title: "反向竖屏"),
+                            .init(value: "5", title: "反向横屏")
+                        ]
+                    )
                     Toggle("阅读时不自动锁屏", isOn: $keepScreenOn)
                     if #available(iOS 16.0, *) {
                         Toggle("阅读时隐藏小横条", isOn: $hideHomeIndicator)
@@ -2908,39 +2938,36 @@ struct ReaderView: View {
                 }
 
                 Section("朗读") {
-                    Picker("全局朗读引擎", selection: globalTTSEngineBinding) {
-                        Text("系统 TTS").tag("")
-                        Text(EdgeSpeechSynthesizer.engineName).tag(EdgeSpeechSynthesizer.engineTag)
-                        if offlineInstallation.isInstalled {
-                            Text(OfflineSpeechSynthesizer.engineName).tag(OfflineSpeechSynthesizer.engineTag)
-                        }
-                        ForEach(httpTTSEngines) { engine in
-                            Text(engine.name).tag(String(engine.id))
-                        }
-                    }
-                    Picker("本书朗读引擎", selection: bookTTSEngineBinding) {
-                        Text("跟随全局").tag("__global__")
-                        Text("系统 TTS").tag("")
-                        Text(EdgeSpeechSynthesizer.engineName).tag(EdgeSpeechSynthesizer.engineTag)
-                        if offlineInstallation.isInstalled {
-                            Text(OfflineSpeechSynthesizer.engineName).tag(OfflineSpeechSynthesizer.engineTag)
-                        }
-                        ForEach(httpTTSEngines) { engine in
-                            Text(engine.name).tag(String(engine.id))
-                        }
-                    }
+                    let baseTTSEngineOptions: [SettingsSelectionOption<String>] =
+                        [
+                            .init(value: "", title: "系统 TTS"),
+                            .init(value: EdgeSpeechSynthesizer.engineTag, title: EdgeSpeechSynthesizer.engineName)
+                        ]
+                        + (offlineInstallation.isInstalled ? [.init(value: OfflineSpeechSynthesizer.engineTag, title: OfflineSpeechSynthesizer.engineName)] : [])
+                        + httpTTSEngines.map { .init(value: String($0.id), title: $0.name) }
+                    SettingsSelectionPicker(
+                        title: "全局朗读引擎",
+                        selection: globalTTSEngineBinding,
+                        options: baseTTSEngineOptions
+                    )
+                    SettingsSelectionPicker(
+                        title: "本书朗读引擎",
+                        selection: bookTTSEngineBinding,
+                        options: [.init(value: "__global__", title: "跟随全局")] + baseTTSEngineOptions
+                    )
                     if activeTTSEngineTag == EdgeSpeechSynthesizer.engineTag {
                         EdgeSpeechVoicePicker(selection: $edgeSpeechVoice)
                     }
                     if !offlineInstallation.isInstalled {
                         OfflineSpeechModelControls(installation: offlineInstallation)
                     }
-                    Picker("系统声音", selection: $systemTTSVoice) {
-                        Text("系统默认中文声音").tag("")
-                        ForEach(systemTTSVoices, id: \.identifier) { voice in
-                            Text("\(voice.name)（\(voice.language)）").tag(voice.identifier)
+                    SettingsSelectionPicker(
+                        title: "系统声音",
+                        selection: $systemTTSVoice,
+                        options: [.init(value: "", title: "系统默认中文声音")] + systemTTSVoices.map {
+                            .init(value: $0.identifier, title: "\($0.name)（\($0.language)）")
                         }
-                    }
+                    )
                     Toggle("跟随系统语速", isOn: $ttsFollowSystem)
                     Stepper("朗读语速：\(ttsSpeechRate)", value: $ttsSpeechRate, in: 0...45)
                         .disabled(ttsFollowSystem)
@@ -2953,14 +2980,18 @@ struct ReaderView: View {
                         .disabled(!ignoreAudioFocus)
                     Toggle("媒体上一首/下一首切换章节", isOn: $mediaButtonPerNext)
                     Stepper("按时间定时：\(ttsTimer) 分钟", value: $ttsTimer, in: 0...180)
-                    Picker("按章节定时停止", selection: $ttsChapterTimer) {
-                        Text("关闭").tag(0)
-                        Text("读完本章停止").tag(1)
-                        Text("读完 2 章停止").tag(2)
-                        Text("读完 3 章停止").tag(3)
-                        Text("读完 5 章停止").tag(5)
-                        Text("读完 10 章停止").tag(10)
-                    }
+                    SettingsSelectionPicker(
+                        title: "按章节定时停止",
+                        selection: $ttsChapterTimer,
+                        options: [
+                            .init(value: 0, title: "关闭"),
+                            .init(value: 1, title: "读完本章停止"),
+                            .init(value: 2, title: "读完 2 章停止"),
+                            .init(value: 3, title: "读完 3 章停止"),
+                            .init(value: 5, title: "读完 5 章停止"),
+                            .init(value: 10, title: "读完 10 章停止")
+                        ]
+                    )
                     if speechTimerRemaining > 0 {
                         Text("本次朗读还剩 \(speechTimerRemaining) 分钟")
                             .font(.footnote.monospacedDigit())

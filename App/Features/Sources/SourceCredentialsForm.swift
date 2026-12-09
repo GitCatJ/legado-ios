@@ -44,9 +44,11 @@ struct SourceCredentialsForm: View {
                     SecureField(label(for: row), text: binding(for: row))
                         .onChange(of: values[row.name]) { _ in scheduleFieldAction(row.action) }
                 case "select":
-                    Picker(label(for: row), selection: binding(for: row)) {
-                        ForEach(options(for: row), id: \.self) { Text($0).tag($0) }
-                    }
+                    SettingsSelectionPicker(
+                        title: label(for: row),
+                        selection: binding(for: row),
+                        options: options(for: row).map { .init(value: $0, title: $0) }
+                    )
                     .onChange(of: values[row.name]) { _ in runAction(row.action) }
                 case "toggle":
                     Picker(label(for: row), selection: binding(for: row)) {

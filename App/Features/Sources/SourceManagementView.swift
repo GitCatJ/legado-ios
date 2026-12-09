@@ -86,13 +86,14 @@ struct SourceManagementView: View {
             } else {
                 List {
                     Section {
-                        Picker("分组", selection: $selectedGroup) {
-                            Text("全部").tag(String?.none)
-                            Text("未分组").tag(String?.some(""))
-                            ForEach(library.groups, id: \.self) { group in
-                                Text(group).tag(String?.some(group))
-                            }
-                        }
+                        SettingsSelectionPicker(
+                            title: "分组",
+                            selection: $selectedGroup,
+                            options: [
+                                .init(value: String?.none, title: "全部"),
+                                .init(value: String?.some(""), title: "未分组")
+                            ] + library.groups.map { .init(value: String?.some($0), title: $0) }
+                        )
                     }
                     Section {
                         ForEach(displayed) { entry in

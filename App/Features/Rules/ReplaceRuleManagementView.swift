@@ -29,10 +29,12 @@ struct ReplaceRuleManagementView: View {
             } else {
                 Section {
                     ReadingLabeledContent("已启用", value: "\(library.rules.filter(\.isEnabled).count) / \(library.rules.count)")
-                    Picker("分组", selection: $group) {
-                        Text("全部").tag(String?.none)
-                        ForEach(Array(Set(library.rules.compactMap(\.group))).sorted(), id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
+                    SettingsSelectionPicker(
+                        title: "分组",
+                        selection: $group,
+                        options: [.init(value: String?.none, title: "全部")]
+                            + Array(Set(library.rules.compactMap(\.group))).sorted().map { .init(value: String?.some($0), title: $0) }
+                    )
                 }
                 Section {
                     ForEach(filtered) { rule in

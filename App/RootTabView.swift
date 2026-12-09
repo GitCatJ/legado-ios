@@ -2274,11 +2274,11 @@ private struct ReadingPreferencesView: View {
     var body: some View {
         Form {
             Section("EPUB") {
-                Picker("默认 EPUB 阅读模式", selection: $defaultEPUBMode) {
-                    ForEach(EPUBReadingMode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
+                SettingsSelectionPicker(
+                    title: "默认 EPUB 阅读模式",
+                    selection: $defaultEPUBMode,
+                    options: EPUBReadingMode.allCases.map { .init(value: $0, title: $0.title) }
+                )
             }
             Section("排版") {
                 ReadingLabeledContent("字号", value: String(format: "%.0f", fontSize))
@@ -2289,17 +2289,25 @@ private struct ReadingPreferencesView: View {
                 Slider(value: $lineSpacing, in: 0...50, step: 1)
                 ReadingLabeledContent("段距", value: String(format: "%.1f", paragraphSpacing))
                 Slider(value: $paragraphSpacing, in: 0...50, step: 1)
-                Picker("字重", selection: $fontWeight) {
-                    Text("正常").tag(0)
-                    Text("粗体").tag(1)
-                    Text("细体").tag(2)
-                }
+                SettingsSelectionPicker(
+                    title: "字重",
+                    selection: $fontWeight,
+                    options: [
+                        .init(value: 0, title: "正常"),
+                        .init(value: 1, title: "粗体"),
+                        .init(value: 2, title: "细体")
+                    ]
+                )
                 TextField("段落缩进字符", text: $paragraphIndent)
-                Picker("下划线", selection: $underlineMode) {
-                    Text("关闭").tag(0)
-                    Text("实线").tag(1)
-                    Text("虚线").tag(2)
-                }
+                SettingsSelectionPicker(
+                    title: "下划线",
+                    selection: $underlineMode,
+                    options: [
+                        .init(value: 0, title: "关闭"),
+                        .init(value: 1, title: "实线"),
+                        .init(value: 2, title: "虚线")
+                    ]
+                )
             }
             Section("正文边距") {
                 paddingSlider("左边距", value: $paddingLeft)
@@ -2308,11 +2316,15 @@ private struct ReadingPreferencesView: View {
                 paddingSlider("下边距", value: $paddingBottom)
             }
             Section("章节标题") {
-                Picker("标题模式", selection: $titleMode) {
-                    Text("左对齐").tag(0)
-                    Text("居中").tag(1)
-                    Text("隐藏").tag(2)
-                }
+                SettingsSelectionPicker(
+                    title: "标题模式",
+                    selection: $titleMode,
+                    options: [
+                        .init(value: 0, title: "左对齐"),
+                        .init(value: 1, title: "居中"),
+                        .init(value: 2, title: "隐藏")
+                    ]
+                )
                 ReadingLabeledContent("字号增量", value: String(format: "%+.0f", titleSize))
                 Slider(value: $titleSize, in: -10...30, step: 1)
                 ReadingLabeledContent("上间距", value: String(Int(titleTopSpacing)))
@@ -2321,13 +2333,17 @@ private struct ReadingPreferencesView: View {
                 Slider(value: $titleBottomSpacing, in: 0...100, step: 1)
             }
             Section("翻页") {
-                Picker("翻页模式", selection: $pageAnimation) {
-                    Text("覆盖").tag(0)
-                    Text("滑动").tag(1)
-                    Text("仿真").tag(2)
-                    Text("滚动").tag(3)
-                    Text("无动画").tag(4)
-                }
+                SettingsSelectionPicker(
+                    title: "翻页模式",
+                    selection: $pageAnimation,
+                    options: [
+                        .init(value: 0, title: "覆盖"),
+                        .init(value: 1, title: "滑动"),
+                        .init(value: 2, title: "仿真"),
+                        .init(value: 3, title: "滚动"),
+                        .init(value: 4, title: "无动画")
+                    ]
+                )
             }
             Section("屏幕") {
                 Toggle("音量键翻页", isOn: $volumePaging)

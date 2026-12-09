@@ -1,68 +1,6 @@
 import SwiftUI
 import WebKit
 
-private struct SettingsSelectionOption<Value: Hashable>: Identifiable {
-    let value: Value
-    let title: String
-    var id: Value { value }
-}
-
-private struct SettingsSelectionPicker<Value: Hashable>: View {
-    let title: String
-    @Binding var selection: Value
-    let options: [SettingsSelectionOption<Value>]
-
-    var body: some View {
-        if #available(iOS 16.0, *) {
-            Picker(title, selection: $selection) {
-                ForEach(options) { option in
-                    Text(option.title).tag(option.value)
-                }
-            }
-            .pickerStyle(.navigationLink)
-        } else {
-            NavigationLink {
-                SettingsSelectionListView(title: title, selection: $selection, options: options)
-            } label: {
-                HStack {
-                    Text(title)
-                    Spacer()
-                    Text(options.first(where: { $0.value == selection })?.title ?? "")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-
-private struct SettingsSelectionListView<Value: Hashable>: View {
-    @Environment(\.dismiss) private var dismiss
-    let title: String
-    @Binding var selection: Value
-    let options: [SettingsSelectionOption<Value>]
-
-    var body: some View {
-        List(options) { option in
-            Button {
-                selection = option.value
-                dismiss()
-            } label: {
-                HStack {
-                    Text(option.title)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if option.value == selection {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                    }
-                }
-            }
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 struct OtherSettingsView: View {
     @AppStorage("auto_refresh") private var autoRefresh = false
     @AppStorage("onlyUpdateRead") private var onlyUpdateRead = false

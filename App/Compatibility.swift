@@ -799,3 +799,58 @@ struct ReadingHiddenTabBar: UIViewControllerRepresentable {
         }
     }
 }
+
+struct SettingsSelectionOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let title: String
+    var id: Value { value }
+}
+
+struct SettingsSelectionPicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [SettingsSelectionOption<Value>]
+
+    var body: some View {
+        NavigationLink {
+            SettingsSelectionListView(title: title, selection: $selection, options: options)
+        } label: {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(options.first(where: { $0.value == selection })?.title ?? "")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct SettingsSelectionListView<Value: Hashable>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @Binding var selection: Value
+    let options: [SettingsSelectionOption<Value>]
+
+    var body: some View {
+        List {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Button {
+                    selection = option.value
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text(option.title)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if option.value == selection {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.tint)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

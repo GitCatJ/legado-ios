@@ -124,10 +124,14 @@ struct OfflineBooksView: View {
         .sheet(isPresented: $picking) {
             ReadingNavigationStack {
                 List {
-                    Picker("下载范围", selection: $scope) {
-                        Text("从当前章起 10 章").tag(OfflineEditions.Scope.nextTen)
-                        Text("全书").tag(OfflineEditions.Scope.wholeBook)
-                    }
+                    SettingsSelectionPicker(
+                        title: "下载范围",
+                        selection: $scope,
+                        options: [
+                            .init(value: OfflineEditions.Scope.nextTen, title: "从当前章起 10 章"),
+                            .init(value: OfflineEditions.Scope.wholeBook, title: "全书")
+                        ]
+                    )
                     let available = library.books.filter { book in
                         sources.sources.contains { $0.id == book.origin && $0.enabled && [0, 2].contains($0.bookSourceType) }
                     }

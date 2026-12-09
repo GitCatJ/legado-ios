@@ -133,10 +133,20 @@ struct SourceEditorView: View {
     private var options: some View {
         Group {
             Section("书源类型") {
-                Picker("类型", selection: Binding(get: { Int(document.value(at: "bookSourceType")?.stringValue ?? "0") ?? 0 },
-                    set: { document.set(.number(Double($0)), at: "bookSourceType") })) {
-                    Text("文本").tag(0); Text("音频").tag(1); Text("图片").tag(2); Text("文件").tag(3); Text("视频").tag(4)
-                }
+                SettingsSelectionPicker(
+                    title: "类型",
+                    selection: Binding(
+                        get: { Int(document.value(at: "bookSourceType")?.stringValue ?? "0") ?? 0 },
+                        set: { document.set(.number(Double($0)), at: "bookSourceType") }
+                    ),
+                    options: [
+                        .init(value: 0, title: "文本"),
+                        .init(value: 1, title: "音频"),
+                        .init(value: 2, title: "图片"),
+                        .init(value: 3, title: "文件"),
+                        .init(value: 4, title: "视频")
+                    ]
+                )
             }
             Section("开关") {
                 Toggle("启用书源", isOn: boolean("enabled", fallback: true))

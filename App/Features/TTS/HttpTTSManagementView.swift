@@ -217,11 +217,11 @@ struct EdgeSpeechVoicePicker: View {
     @Binding var selection: EdgeSpeechVoice
 
     var body: some View {
-        Picker("Edge 音色", selection: $selection) {
-            ForEach(EdgeSpeechVoice.allCases) { voice in
-                Text(voice.name).tag(voice)
-            }
-        }
+        SettingsSelectionPicker(
+            title: "Edge 音色",
+            selection: $selection,
+            options: EdgeSpeechVoice.allCases.map { .init(value: $0, title: $0.name) }
+        )
     }
 }
 

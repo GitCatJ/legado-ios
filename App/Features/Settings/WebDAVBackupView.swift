@@ -113,12 +113,16 @@ struct WebDAVBackupView: View {
         Section {
             Toggle("开启自动备份", isOn: $coordinator.settings.autoBackupEnabled)
                 .onChange(of: coordinator.settings.autoBackupEnabled) { _ in coordinator.persistConfiguration() }
-            Picker("自动备份间隔", selection: $coordinator.settings.autoBackupIntervalHours) {
-                Text("每 6 小时").tag(6)
-                Text("每 12 小时").tag(12)
-                Text("每 24 小时").tag(24)
-                Text("每 72 小时").tag(72)
-            }
+            SettingsSelectionPicker(
+                title: "自动备份间隔",
+                selection: $coordinator.settings.autoBackupIntervalHours,
+                options: [
+                    .init(value: 6, title: "每 6 小时"),
+                    .init(value: 12, title: "每 12 小时"),
+                    .init(value: 24, title: "每 24 小时"),
+                    .init(value: 72, title: "每 72 小时")
+                ]
+            )
             .disabled(!coordinator.settings.autoBackupEnabled)
             .onChange(of: coordinator.settings.autoBackupIntervalHours) { _ in coordinator.persistConfiguration() }
             Toggle("备份包含本地 TXT 和 EPUB", isOn: $coordinator.settings.includeLocalBooks)
