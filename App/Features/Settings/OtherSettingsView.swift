@@ -1,6 +1,68 @@
 import SwiftUI
 import WebKit
 
+private struct SettingsSelectionOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let title: String
+    var id: Value { value }
+}
+
+private struct SettingsSelectionPicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [SettingsSelectionOption<Value>]
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            Picker(title, selection: $selection) {
+                ForEach(options) { option in
+                    Text(option.title).tag(option.value)
+                }
+            }
+            .pickerStyle(.navigationLink)
+        } else {
+            NavigationLink {
+                SettingsSelectionListView(title: title, selection: $selection, options: options)
+            } label: {
+                HStack {
+                    Text(title)
+                    Spacer()
+                    Text(options.first(where: { $0.value == selection })?.title ?? "")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct SettingsSelectionListView<Value: Hashable>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @Binding var selection: Value
+    let options: [SettingsSelectionOption<Value>]
+
+    var body: some View {
+        List(options) { option in
+            Button {
+                selection = option.value
+                dismiss()
+            } label: {
+                HStack {
+                    Text(option.title)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if option.value == selection {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct OtherSettingsView: View {
     @AppStorage("auto_refresh") private var autoRefresh = false
     @AppStorage("onlyUpdateRead") private var onlyUpdateRead = false
@@ -11,6 +73,17 @@ struct OtherSettingsView: View {
     @State private var isWorking = false
     @State private var message: String?
 
+    private static let homePageOptions: [SettingsSelectionOption<String>] = [
+        .init(value: "bookshelf", title: "书架"),
+        .init(value: "explore", title: "发现"),
+        .init(value: "statistics", title: "统计"),
+        .init(value: "settings", title: "我的")
+    ]
+
+    private static let bookshelfSortOptions: [SettingsSelectionOption<Int>] = BookshelfSort.allCases.map {
+        .init(value: $0.rawValue, title: $0.title)
+    }
+
     private enum Maintenance: String, Identifiable {
         case webCache = "清理网页缓存"
         case database = "整理数据库"
@@ -20,17 +93,18 @@ struct OtherSettingsView: View {
     var body: some View {
         Form {
             Section("启动与书架") {
-                Picker("启动页面", selection: $defaultHomePage) {
-                    Text("书架").tag("bookshelf")
-                    Text("发现").tag("explore")
-                    Text("统计").tag("statistics")
-                    Text("我的").tag("settings")
-                }
+                SettingsSelectionPicker(
+                    title: "启动页面",
+                    selection: $defaultHomePage,
+                    options: Self.homePageOptions
+                )
                 Toggle("启动时更新书架", isOn: $autoRefresh)
                 Toggle("自动更新仅检查已读至最新章的书", isOn: $onlyUpdateRead).disabled(!autoRefresh)
-                Picker("默认书架排序", selection: $bookshelfSort) {
-                    ForEach(BookshelfSort.allCases) { sort in Text(sort.title).tag(sort.rawValue) }
-                }
+                SettingsSelectionPicker(
+                    title: "默认书架排序",
+                    selection: $bookshelfSort,
+                    options: Self.bookshelfSortOptions
+                )
             }
             Section("书库") {
                 NavigationLink("本机书库备份") { LocalBackupView() }
@@ -110,6 +184,16 @@ struct NetworkSettingsView: View {
     @State private var errorMessage: String?
     @State private var isSaving = false
 
+    private static let timeoutOptions: [SettingsSelectionOption<Int>] = [
+        .init(value: 0, title: "跟随书源")
+    ] + [5, 10, 15, 30, 60, 120, 180, 300].map {
+        .init(value: $0, title: "\($0) 秒")
+    }
+
+    private static let cacheCapacityOptions: [SettingsSelectionOption<Int>] = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096].map {
+        .init(value: $0, title: $0 >= 1024 ? "\($0 / 1024) GB" : "\($0) MB")
+    }
+
     var body: some View {
         Form {
             Section {
@@ -135,21 +219,22 @@ struct NetworkSettingsView: View {
                 Text("每行填写 IP地址 域名，例如 192.168.1.2 books.example.com。支持 IPv4、IPv6 和 # 注释。适用于应用内 HTTP/HTTPS 请求；系统网页、登录网页和系统媒体播放器使用系统网络设置。")
             }
             Section("连接") {
-                Picker("请求超时", selection: $settings.timeoutSeconds) {
-                    Text("跟随书源").tag(0)
-                    ForEach([5, 10, 15, 30, 60, 120, 180, 300], id: \.self) { Text("\($0) 秒").tag($0) }
-                }
+                SettingsSelectionPicker(
+                    title: "请求超时",
+                    selection: $settings.timeoutSeconds,
+                    options: Self.timeoutOptions
+                )
                 Stepper("搜索并发数：\(settings.concurrentSources)", value: $settings.concurrentSources, in: 1...64)
                 Toggle("兼容无效证书的书源", isOn: $settings.ignoreCertificateErrors)
                 Text("证书兼容开启时允许自签名或过期证书；关闭后由系统验证 HTTPS 证书。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("章节缓存") {
-                Picker("容量上限", selection: $settings.chapterCacheMB) {
-                    ForEach([16, 32, 64, 128, 256, 512, 1024, 2048, 4096], id: \.self) {
-                        Text($0 >= 1024 ? "\($0 / 1024) GB" : "\($0) MB").tag($0)
-                    }
-                }
+                SettingsSelectionPicker(
+                    title: "容量上限",
+                    selection: $settings.chapterCacheMB,
+                    options: Self.cacheCapacityOptions
+                )
                 Stepper(settings.prefetchChapters == 0 ? "已关闭自动预读" : "向后自动预读 \(settings.prefetchChapters) 章", value: $settings.prefetchChapters, in: 0...20)
                 Text("超出上限时清理最久未读取的章节；容量调整在保存时生效。")
                     .font(.footnote).foregroundStyle(.secondary)
